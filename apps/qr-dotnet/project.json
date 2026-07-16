@@ -1,0 +1,28 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "qr-dotnet",
+  "projectType": "application",
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tools\\transpiler\\MintPlayer.Polyglot.Cli.exe build qrcode.pg --target csharp --out apps/qr-dotnet/src/generated"
+      },
+      "outputs": ["{projectRoot}/src/generated"]
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build apps/qr-dotnet/qr-dotnet.csproj -c Release --nologo"
+      },
+      "cache": false
+    },
+    "run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet run --project apps/qr-dotnet -c Release"
+      },
+      "dependsOn": ["generate"]
+    }
+  }
+}

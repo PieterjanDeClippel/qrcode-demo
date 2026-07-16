@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "consistency",
+  "projectType": "application",
+  "targets": {
+    "verify": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/consistency/compare.mjs"
+      },
+      "dependsOn": [
+        { "projects": ["qr-dotnet"], "target": "build" },
+        { "projects": ["qr-web"], "target": "generate" },
+        { "projects": ["qr-python"], "target": "generate" },
+        { "projects": ["qr-php"], "target": "generate" }
+      ],
+      "cache": false
+    }
+  }
+}

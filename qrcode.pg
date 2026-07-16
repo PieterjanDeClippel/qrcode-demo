@@ -1,0 +1,591 @@
+// qrcode.pg — QR code generator (single source of truth, transpiled to
+// C#, TypeScript, Python and PHP by MintPlayer.Polyglot).
+//
+// Byte mode, versions 1..40, ECC levels L/M/Q/H, full Reed-Solomon with
+// block interleaving, spec-conformant penalty-based mask selection.
+// Structure mirrors Project Nayuki's qrcodegen (MIT), the proven-portable
+// reference; tables cross-checked against node-qrcode.
+//
+// API contract:
+//   qrGenerate(data, ecl) -> module matrix as rows of 0/1 ints (1 = dark),
+//   square, size = 4*version + 17, NO quiet zone (renderers add it).
+//   data: payload bytes 0..255 (string->UTF-8 happens host-side, see PRD §7).
+//   ecl:  0 = L, 1 = M, 2 = Q, 3 = H.
+//   Returns an empty list when the payload cannot fit (no exceptions).
+//
+// Transpiler ground rules (PRD §7): hex literals UPPERCASE only; never
+// mutate a list received as a parameter (PHP arrays are value types — only
+// `this.*` fields and locals may be mutated); no module-level state
+// (invisible to functions on the PHP target).
+
+import { List } from "std.collections"
+
+// ---------- public API ----------
+
+fn qrGenerate(data: i32[], ecl: i32): List<List<i32>> {
+  var enc = QrEncoder(ecl)
+  if enc.build(data) {
+    return enc.modules
+  }
+  var empty: List<List<i32>> = []
+  return empty
+}
+
+// ---------- tables (functions, not module-level lets: PRD §7) ----------
+
+// ECC codewords per block, flat [ecl*41 + version], index 0 unused. L,M,Q,H.
+fn eccCodewordsPerBlock(ecl: i32, version: i32): i32 {
+  let t: i32[] = [
+    0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+    0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
+    0, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+    0, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30
+  ]
+  return t[ecl * 41 + version]
+}
+
+// Number of error correction blocks, same layout.
+fn numErrorCorrectionBlocks(ecl: i32, version: i32): i32 {
+  let t: i32[] = [
+    0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25,
+    0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
+    0, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68,
+    0, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81
+  ]
+  return t[ecl * 41 + version]
+}
+
+// Format-info ECL bits (ISO 18004): L=1, M=0, Q=3, H=2.
+fn eclFormatBits(ecl: i32): i32 {
+  let t: i32[] = [1, 0, 3, 2]
+  return t[ecl]
+}
+
+// ---------- capacity (formula-based, no capacity table) ----------
+
+fn getNumRawDataModules(version: i32): i32 {
+  var result = (16 * version + 128) * version + 64
+  if version >= 2 {
+    var numAlign = version / 7 + 2
+    result = result - ((25 * numAlign - 10) * numAlign - 55)
+    if version >= 7 {
+      result = result - 36
+    }
+  }
+  return result
+}
+
+fn getNumDataCodewords(version: i32, ecl: i32): i32 {
+  return getNumRawDataModules(version) / 8 - eccCodewordsPerBlock(ecl, version) * numErrorCorrectionBlocks(ecl, version)
+}
+
+fn charCountBits(version: i32): i32 => if version <= 9 { 8 } else { 16 }
+
+fn imax(a: i32, b: i32): i32 => if a > b { a } else { b }
+
+fn iabs(a: i32): i32 => if a < 0 { 0 - a } else { a }
+
+// ---------- GF(256) / Reed-Solomon (field polynomial 0x11D) ----------
+
+fn gfMul(x: i32, y: i32): i32 {
+  var z = 0
+  for k in 0..8 {
+    z = (z << 1) ^ ((z >> 7) * 0x11D)
+    z = z ^ (((y >> (7 - k)) & 1) * x)
+  }
+  return z & 0xFF
+}
+
+// Monic divisor polynomial of the given degree: product of (x - a^i).
+fn rsComputeDivisor(degree: i32): List<i32> {
+  var result: List<i32> = []
+  for i in 0..(degree - 1) {
+    result.add(0)
+  }
+  result.add(1)
+  var root = 1
+  for i in 0..degree {
+    for j in 0..result.count {
+      result[j] = gfMul(result[j], root)
+      if j + 1 < result.count {
+        result[j] = result[j] ^ result[j + 1]
+      }
+    }
+    root = gfMul(root, 2)
+  }
+  return result
+}
+
+// Polynomial remainder of data / divisor: the ECC codewords for one block.
+fn rsComputeRemainder(data: List<i32>, divisor: List<i32>): List<i32> {
+  var result: List<i32> = []
+  for i in 0..divisor.count {
+    result.add(0)
+  }
+  for b in data {
+    var factor = b ^ result[0]
+    result.removeAt(0)
+    result.add(0)
+    for i in 0..divisor.count {
+      result[i] = result[i] ^ gfMul(divisor[i], factor)
+    }
+  }
+  return result
+}
+
+// Split data codewords into (version, ecl) blocks, append per-block ECC,
+// interleave. Single-block symbols are the degenerate case of the same path.
+fn addEccAndInterleave(dataCw: List<i32>, version: i32, ecl: i32): List<i32> {
+  var numBlocks = numErrorCorrectionBlocks(ecl, version)
+  var blockEccLen = eccCodewordsPerBlock(ecl, version)
+  var rawCodewords = getNumRawDataModules(version) / 8
+  var numShortBlocks = numBlocks - rawCodewords % numBlocks
+  var shortBlockLen = rawCodewords / numBlocks
+  var rsDiv = rsComputeDivisor(blockEccLen)
+  var blocks: List<List<i32>> = []
+  var k = 0
+  for i in 0..numBlocks {
+    var datLen = shortBlockLen - blockEccLen
+    if i >= numShortBlocks {
+      datLen = datLen + 1
+    }
+    var dat: List<i32> = []
+    for j in 0..datLen {
+      dat.add(dataCw[k + j])
+    }
+    k = k + datLen
+    var ecc = rsComputeRemainder(dat, rsDiv)
+    var block: List<i32> = []
+    for x in dat {
+      block.add(x)
+    }
+    if i < numShortBlocks {
+      block.add(0)
+    }
+    for x in ecc {
+      block.add(x)
+    }
+    blocks.add(block)
+  }
+  var result: List<i32> = []
+  var blockLen = blocks[0].count
+  for i in 0..blockLen {
+    for j in 0..numBlocks {
+      if (i != shortBlockLen - blockEccLen) || (j >= numShortBlocks) {
+        result.add(blocks[j][i])
+      }
+    }
+  }
+  return result
+}
+
+// ---------- alignment patterns ----------
+
+fn alignmentPositions(version: i32, size: i32): List<i32> {
+  var result: List<i32> = []
+  if version > 1 {
+    var numAlign = version / 7 + 2
+    var step = 26
+    if version != 32 {
+      // ceil((size - 13) / (numAlign*2 - 2)) * 2
+      step = ((size - 13) + (numAlign * 2 - 3)) / (numAlign * 2 - 2) * 2
+    }
+    result.add(6)
+    for i in 1..numAlign {
+      result.add(size - 7 - (numAlign - 1 - i) * step)
+    }
+  }
+  return result
+}
+
+// ---------- masking ----------
+
+fn maskBit(mask: i32, x: i32, y: i32): i32 {
+  var hit = false
+  if mask == 0 { hit = (x + y) % 2 == 0 }
+  if mask == 1 { hit = y % 2 == 0 }
+  if mask == 2 { hit = x % 3 == 0 }
+  if mask == 3 { hit = (x + y) % 3 == 0 }
+  if mask == 4 { hit = (x / 3 + y / 2) % 2 == 0 }
+  if mask == 5 { hit = (x * y) % 2 + (x * y) % 3 == 0 }
+  if mask == 6 { hit = ((x * y) % 2 + (x * y) % 3) % 2 == 0 }
+  if mask == 7 { hit = ((x + y) % 2 + (x * y) % 3) % 2 == 0 }
+  return if hit { 1 } else { 0 }
+}
+
+// Penalty rule 3 helpers (finder-like 1:1:3:1:1 runs). The run history is
+// never mutated in place — shiftHistory returns a fresh list (PHP rule).
+fn shiftHistory(rh: List<i32>, runIn: i32, size: i32): List<i32> {
+  var run = runIn
+  if rh[0] == 0 {
+    run = run + size  // treat the leading edge as light border
+  }
+  var out: List<i32> = []
+  out.add(run)
+  for i in 0..6 {
+    out.add(rh[i])
+  }
+  return out
+}
+
+fn countFinderPatterns(rh: List<i32>): i32 {
+  var n = rh[1]
+  var core = n > 0 && rh[2] == n && rh[3] == n * 3 && rh[4] == n && rh[5] == n
+  var result = 0
+  if core && rh[0] >= n * 4 && rh[6] >= n {
+    result = result + 1
+  }
+  if core && rh[6] >= n * 4 && rh[0] >= n {
+    result = result + 1
+  }
+  return result
+}
+
+// ---------- the encoder ----------
+
+class QrEncoder {
+  var version: i32
+  var size: i32
+  var ecl: i32
+  var mask: i32
+  var modules: List<List<i32>> = List<List<i32>>()
+  var isFunction: List<List<i32>> = List<List<i32>>()
+  var bitBuffer: List<i32> = List<i32>()
+
+  init(eclIn: i32) {
+    this.ecl = eclIn
+    this.version = 0
+    this.size = 0
+    this.mask = 0
+  }
+
+  fn build(data: i32[]): bool {
+    if this.ecl < 0 || this.ecl > 3 {
+      return false
+    }
+    // smallest version whose data capacity holds the byte segment
+    var chosen = 0
+    var ver = 1
+    while ver <= 40 {
+      var capBits = getNumDataCodewords(ver, this.ecl) * 8
+      // empty input -> zero segments (matches Nayuki and node-qrcode)
+      var needed = 0
+      if data.count > 0 {
+        needed = 4 + charCountBits(ver) + data.count * 8
+      }
+      if needed <= capBits {
+        chosen = ver
+        break
+      }
+      ver = ver + 1
+    }
+    if chosen == 0 {
+      return false
+    }
+    this.version = chosen
+    this.size = chosen * 4 + 17
+    for r in 0..this.size {
+      var row: List<i32> = []
+      var frow: List<i32> = []
+      for c in 0..this.size {
+        row.add(0)
+        frow.add(0)
+      }
+      this.modules.add(row)
+      this.isFunction.add(frow)
+    }
+
+    // segment bits: byte-mode indicator, count, payload (none when empty)
+    if data.count > 0 {
+      this.appendBits(4, 4)
+      this.appendBits(data.count, charCountBits(chosen))
+      for b in data {
+        this.appendBits(b, 8)
+      }
+    }
+
+    // terminator, byte alignment, alternating pad bytes
+    var capacityBits = getNumDataCodewords(chosen, this.ecl) * 8
+    var term = capacityBits - this.bitBuffer.count
+    if term > 4 {
+      term = 4
+    }
+    this.appendBits(0, term)
+    this.appendBits(0, (8 - this.bitBuffer.count % 8) % 8)
+    var padByte = 0xEC
+    while this.bitBuffer.count < capacityBits {
+      this.appendBits(padByte, 8)
+      padByte = if padByte == 0xEC { 0x11 } else { 0xEC }
+    }
+
+    // pack bits into data codewords
+    var dataCw: List<i32> = []
+    var idx = 0
+    while idx < this.bitBuffer.count {
+      var cw = 0
+      for j in 0..8 {
+        cw = (cw << 1) | this.bitBuffer[idx + j]
+      }
+      dataCw.add(cw)
+      idx = idx + 8
+    }
+
+    var allCw = addEccAndInterleave(dataCw, chosen, this.ecl)
+    this.drawFunctionPatterns()
+    this.drawCodewords(allCw)
+    this.chooseMask()
+    return true
+  }
+
+  fn appendBits(val: i32, len: i32) {
+    for k in 0..len {
+      this.bitBuffer.add((val >> (len - 1 - k)) & 1)
+    }
+  }
+
+  fn setFunctionModule(x: i32, y: i32, isDark: i32) {
+    this.modules[y][x] = isDark
+    this.isFunction[y][x] = 1
+  }
+
+  fn drawFunctionPatterns() {
+    for i in 0..this.size {
+      var t = if i % 2 == 0 { 1 } else { 0 }
+      this.setFunctionModule(6, i, t)
+      this.setFunctionModule(i, 6, t)
+    }
+    this.drawFinderPattern(3, 3)
+    this.drawFinderPattern(this.size - 4, 3)
+    this.drawFinderPattern(3, this.size - 4)
+    var align = alignmentPositions(this.version, this.size)
+    var n = align.count
+    for i in 0..n {
+      for j in 0..n {
+        var corner = (i == 0 && j == 0) || (i == 0 && j == n - 1) || (i == n - 1 && j == 0)
+        if !corner {
+          this.drawAlignmentPattern(align[i], align[j])
+        }
+      }
+    }
+    this.drawFormatBits(0)  // dummy mask: reserves the format area
+    this.drawVersion()
+  }
+
+  fn drawFinderPattern(x: i32, y: i32) {
+    for a in 0..9 {
+      var dy = a - 4
+      for b in 0..9 {
+        var dx = b - 4
+        var dist = imax(iabs(dx), iabs(dy))
+        var xx = x + dx
+        var yy = y + dy
+        if xx >= 0 && xx < this.size && yy >= 0 && yy < this.size {
+          this.setFunctionModule(xx, yy, if dist != 2 && dist != 4 { 1 } else { 0 })
+        }
+      }
+    }
+  }
+
+  fn drawAlignmentPattern(x: i32, y: i32) {
+    for a in 0..5 {
+      var dy = a - 2
+      for b in 0..5 {
+        var dx = b - 2
+        this.setFunctionModule(x + dx, y + dy, if imax(iabs(dx), iabs(dy)) != 1 { 1 } else { 0 })
+      }
+    }
+  }
+
+  // Format info: BCH(15,5) over (ecl bits << 3 | mask), XOR 0x5412, placed twice.
+  fn drawFormatBits(mask: i32) {
+    var data = (eclFormatBits(this.ecl) << 3) | mask
+    var rem = data
+    for i in 0..10 {
+      rem = (rem << 1) ^ ((rem >> 9) * 0x537)
+    }
+    var bits = ((data << 10) | rem) ^ 0x5412
+    for i in 0..6 {
+      this.setFunctionModule(8, i, (bits >> i) & 1)
+    }
+    this.setFunctionModule(8, 7, (bits >> 6) & 1)
+    this.setFunctionModule(8, 8, (bits >> 7) & 1)
+    this.setFunctionModule(7, 8, (bits >> 8) & 1)
+    for i in 9..15 {
+      this.setFunctionModule(14 - i, 8, (bits >> i) & 1)
+    }
+    for i in 0..8 {
+      this.setFunctionModule(this.size - 1 - i, 8, (bits >> i) & 1)
+    }
+    for i in 8..15 {
+      this.setFunctionModule(8, this.size - 15 + i, (bits >> i) & 1)
+    }
+    this.setFunctionModule(8, this.size - 8, 1)  // the dark module
+  }
+
+  // Version info (v7+): BCH(18,6), placed in two 3x6 blocks.
+  fn drawVersion() {
+    if this.version >= 7 {
+      var rem = this.version
+      for i in 0..12 {
+        rem = (rem << 1) ^ ((rem >> 11) * 0x1F25)
+      }
+      var bits = (this.version << 12) | rem
+      for i in 0..18 {
+        var bit = (bits >> i) & 1
+        var a = this.size - 11 + i % 3
+        var b = i / 3
+        this.setFunctionModule(a, b, bit)
+        this.setFunctionModule(b, a, bit)
+      }
+    }
+  }
+
+  // Zig-zag placement: two columns at a time, right to left, skipping col 6.
+  fn drawCodewords(dataCw: List<i32>) {
+    var i = 0
+    var right = this.size - 1
+    while right >= 1 {
+      if right == 6 {
+        right = 5
+      }
+      for vert in 0..this.size {
+        for j in 0..2 {
+          var x = right - j
+          var upward = ((right + 1) & 2) == 0
+          var y = if upward { this.size - 1 - vert } else { vert }
+          if this.isFunction[y][x] == 0 && i < dataCw.count * 8 {
+            this.modules[y][x] = (dataCw[i / 8] >> (7 - (i % 8))) & 1
+            i = i + 1
+          }
+        }
+      }
+      right = right - 2
+    }
+  }
+
+  fn applyMask(mask: i32) {
+    for y in 0..this.size {
+      for x in 0..this.size {
+        if this.isFunction[y][x] == 0 {
+          this.modules[y][x] = this.modules[y][x] ^ maskBit(mask, x, y)
+        }
+      }
+    }
+  }
+
+  // Try all 8 masks, keep the lowest penalty (spec-mandated, and what makes
+  // the output deterministic for the cross-language consistency gate).
+  fn chooseMask() {
+    var best = 0
+    var minPenalty = 2147483647
+    for m in 0..8 {
+      this.applyMask(m)
+      this.drawFormatBits(m)
+      var p = this.getPenaltyScore()
+      if p < minPenalty {
+        minPenalty = p
+        best = m
+      }
+      this.applyMask(m)  // XOR is an involution: undo
+    }
+    this.mask = best
+    this.applyMask(best)
+    this.drawFormatBits(best)
+  }
+
+  fn getPenaltyScore(): i32 {
+    var result = 0
+    var n = this.size
+
+    // rules 1 + 3, rows
+    for y in 0..n {
+      var runColor = 0
+      var runLen = 0
+      var rh: List<i32> = [0, 0, 0, 0, 0, 0, 0]
+      for x in 0..n {
+        if this.modules[y][x] == runColor {
+          runLen = runLen + 1
+          if runLen == 5 {
+            result = result + 3
+          }
+          if runLen > 5 {
+            result = result + 1
+          }
+        } else {
+          rh = shiftHistory(rh, runLen, n)
+          if runColor == 0 {
+            result = result + countFinderPatterns(rh) * 40
+          }
+          runColor = this.modules[y][x]
+          runLen = 1
+        }
+      }
+      var endLen = runLen
+      if runColor == 1 {
+        rh = shiftHistory(rh, endLen, n)
+        endLen = 0
+      }
+      rh = shiftHistory(rh, endLen + n, n)
+      result = result + countFinderPatterns(rh) * 40
+    }
+
+    // rules 1 + 3, columns
+    for x in 0..n {
+      var runColor = 0
+      var runLen = 0
+      var rh: List<i32> = [0, 0, 0, 0, 0, 0, 0]
+      for y in 0..n {
+        if this.modules[y][x] == runColor {
+          runLen = runLen + 1
+          if runLen == 5 {
+            result = result + 3
+          }
+          if runLen > 5 {
+            result = result + 1
+          }
+        } else {
+          rh = shiftHistory(rh, runLen, n)
+          if runColor == 0 {
+            result = result + countFinderPatterns(rh) * 40
+          }
+          runColor = this.modules[y][x]
+          runLen = 1
+        }
+      }
+      var endLen = runLen
+      if runColor == 1 {
+        rh = shiftHistory(rh, endLen, n)
+        endLen = 0
+      }
+      rh = shiftHistory(rh, endLen + n, n)
+      result = result + countFinderPatterns(rh) * 40
+    }
+
+    // rule 2: 2x2 blocks of the same color
+    for y in 0..(n - 1) {
+      for x in 0..(n - 1) {
+        var c = this.modules[y][x]
+        if c == this.modules[y][x + 1] && c == this.modules[y + 1][x] && c == this.modules[y + 1][x + 1] {
+          result = result + 3
+        }
+      }
+    }
+
+    // rule 4: dark/light balance
+    var dark = 0
+    for y in 0..n {
+      for x in 0..n {
+        dark = dark + this.modules[y][x]
+      }
+    }
+    var total = n * n
+    var dev = dark * 20 - total * 10
+    if dev < 0 {
+      dev = 0 - dev
+    }
+    var k = (dev + total - 1) / total - 1
+    result = result + k * 10
+
+    return result
+  }
+}

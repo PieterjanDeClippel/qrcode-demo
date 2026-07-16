@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "qr-web",
+  "projectType": "application",
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tools\\transpiler\\MintPlayer.Polyglot.Cli.exe build qrcode.pg --target typescript --out apps/qr-web/src/generated"
+      },
+      "outputs": ["{projectRoot}/src/generated"]
+    }
+  }
+}

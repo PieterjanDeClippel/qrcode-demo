@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "master",
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*"
+    ],
+    "codegen": [
+      "{workspaceRoot}/qrcode.pg",
+      "{workspaceRoot}/tools/transpiler/MintPlayer.Polyglot.Cli.exe",
+      "{workspaceRoot}/tools/transpiler/plugins/**"
+    ]
+  },
+  "targetDefaults": {
+    "generate": {
+      "cache": true,
+      "inputs": [
+        "codegen"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "generate"
+      ],
+      "cache": true
+    }
+  },
+  "plugins": [
+    {
+      "plugin": "@nx/vite/plugin",
+      "options": {
+        "buildTargetName": "build",
+        "serveTargetName": "serve",
+        "devTargetName": "dev",
+        "previewTargetName": "preview",
+        "serveStaticTargetName": "serve-static",
+        "typecheckTargetName": "typecheck",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps"
+      }
+    }
+  ],
+  "analytics": false
+}

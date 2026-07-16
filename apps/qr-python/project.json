@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "qr-python",
+  "projectType": "application",
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tools\\transpiler\\MintPlayer.Polyglot.Cli.exe build qrcode.pg --target python --out apps/qr-python/src/generated"
+      },
+      "outputs": ["{projectRoot}/src/generated"]
+    },
+    "run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "python apps/qr-python/src/cli.py"
+      },
+      "dependsOn": ["generate"]
+    }
+  }
+}

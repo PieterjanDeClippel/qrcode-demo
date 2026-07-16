@@ -1,0 +1,2550 @@
+{
+  "schema": 1,
+  "name": "php",
+  "capabilities": {
+    "patternMatching": "native",
+    "withExpressions": "native",
+    "properties": "emulated",
+    "async": false,
+    "closures": "native",
+    "exceptions": "native",
+    "interfaces": "native",
+    "blockLambdas": "native",
+    "extensionMethods": "emulated",
+    "operatorOverloading": false
+  },
+  "spec": {
+    "name": "php",
+    "scalarType": {},
+    "intSuffix": {},
+    "binaryOp": {},
+    "delimited": {
+      "tuple": {
+        "open": "[",
+        "sep": ", ",
+        "close": "]"
+      }
+    },
+    "blockStyle": "bracesKnR",
+    "stmtEnd": ";",
+    "throwKeyword": "throw",
+    "rethrow": "throw $__e;",
+    "memberOp": "->",
+    "trueLit": "true",
+    "falseLit": "false",
+    "nullLit": "null",
+    "wrapInt": {
+      "u8": "(($x) & 0xff)",
+      "u16": "(($x) & 0xffff)",
+      "u32": "(($x) & 0xffffffff)",
+      "i8": "(((($x) & 0xff) ^ 0x80) - 0x80)",
+      "i16": "(((($x) & 0xffff) ^ 0x8000) - 0x8000)",
+      "i32": "(((($x) & 0xffffffff) ^ 0x80000000) - 0x80000000)"
+    },
+    "wrapAtom": {
+      "recv": [
+        "binary",
+        "unary",
+        "cond",
+        "cast"
+      ],
+      "unary": [
+        "binary"
+      ]
+    },
+    "generics": {
+      "style": "",
+      "boundsIntro": "",
+      "boundsSep": "",
+      "erase": [
+        "INumber"
+      ]
+    },
+    "tables": {
+      "localDecl": {
+        "mutable": "$$x",
+        "const": "$$x"
+      },
+      "yield": {
+        "value": "yield $x;",
+        "empty": "return;"
+      }
+    },
+    "identifiers": {
+      "keywords": [
+        "abstract",
+        "and",
+        "array",
+        "as",
+        "break",
+        "callable",
+        "case",
+        "catch",
+        "class",
+        "clone",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "do",
+        "echo",
+        "else",
+        "elseif",
+        "empty",
+        "enddeclare",
+        "endfor",
+        "endforeach",
+        "endif",
+        "endswitch",
+        "endwhile",
+        "enum",
+        "extends",
+        "final",
+        "finally",
+        "fn",
+        "for",
+        "foreach",
+        "function",
+        "global",
+        "goto",
+        "if",
+        "implements",
+        "include",
+        "instanceof",
+        "insteadof",
+        "interface",
+        "isset",
+        "list",
+        "match",
+        "namespace",
+        "new",
+        "or",
+        "print",
+        "private",
+        "protected",
+        "public",
+        "readonly",
+        "require",
+        "return",
+        "static",
+        "switch",
+        "throw",
+        "trait",
+        "try",
+        "unset",
+        "use",
+        "var",
+        "while",
+        "xor",
+        "yield"
+      ],
+      "escape": {
+        "strategy": "suffix",
+        "with": "_"
+      },
+      "mangle": {
+        "replace": "$",
+        "with": "_"
+      },
+      "reserved": [
+        "__e",
+        "__opt*",
+        "__w*"
+      ]
+    },
+    "preludes": {}
+  },
+  "std": {
+    "std.collections": {
+      "List.type": "array",
+      "List.init": "[]",
+      "List.count": "count($this)",
+      "List.add": "$this[] = $0",
+      "List.clear": "$this = []",
+      "List.removeAll": "$this = array_values(array_filter($this, fn($__e) => !(($0)($__e))))",
+      "List.removeAt": "array_splice($this, $0, 1)"
+    },
+    "std.io": {
+      "print": "echo is_bool($x) ? ($x ? \"true\" : \"false\") : $x, \"\\n\"",
+      "readText": "file_get_contents($path)",
+      "writeText": "file_put_contents($path, $content)",
+      "appendText": "file_put_contents($path, $content, FILE_APPEND)",
+      "fileExists": "file_exists($path)",
+      "deleteFile": "unlink($path)"
+    },
+    "std.strings": {
+      "string.isEmpty": "($this === '')",
+      "string.len": "strlen($this)",
+      "string.toUpper": "strtoupper($this)",
+      "string.toLower": "strtolower($this)",
+      "string.charAt": "substr($this, $0, 1)",
+      "string.codePoints": "str_split($this)",
+      "string.toI32": "intval($this)"
+    },
+    "std.core": {
+      "Error.type": "\\Exception",
+      "Error.init": "new $T($0)",
+      "Error.message": "$this->getMessage()",
+      "Iterable.type": "iterable",
+      "Array.type": "array",
+      "Array.init": "[]",
+      "Array.count": "count($this)",
+      "i8.parse": "intval($0)",
+      "i16.parse": "intval($0)",
+      "i32.parse": "intval($0)",
+      "i64.parse": "intval($0)",
+      "u8.parse": "intval($0)",
+      "u16.parse": "intval($0)",
+      "u32.parse": "intval($0)",
+      "u64.parse": "intval($0)",
+      "f32.parse": "floatval($0)",
+      "f64.parse": "floatval($0)"
+    },
+    "std.math": {
+      "Math.PI": "M_PI",
+      "Math.E": "M_E",
+      "Math.sqrt": "sqrt($0)",
+      "Math.ln": "log($0)",
+      "Math.log": "log($0)",
+      "Math.log2": "log($0, 2)",
+      "Math.log10": "log10($0)",
+      "Math.exp": "exp($0)",
+      "Math.pow": "pow($0, $1)",
+      "Math.sin": "sin($0)",
+      "Math.cos": "cos($0)",
+      "Math.tan": "tan($0)",
+      "Math.asin": "asin($0)",
+      "Math.acos": "acos($0)",
+      "Math.atan": "atan($0)",
+      "Math.atan2": "atan2($0, $1)",
+      "Math.sinh": "sinh($0)",
+      "Math.cosh": "cosh($0)",
+      "Math.tanh": "tanh($0)",
+      "Math.asinh": "asinh($0)",
+      "Math.acosh": "acosh($0)",
+      "Math.atanh": "atanh($0)",
+      "Math.trunc": "(float)(int)($0)",
+      "Math.floor": "floor($0)",
+      "Math.ceil": "ceil($0)",
+      "Math.min": "min($0, $1)",
+      "Math.max": "max($0, $1)",
+      "Math.abs": "abs($0)",
+      "Math.sign": "(fn($a) => $a > 0 ? 1 : ($a < 0 ? -1 : $a - $a))($0)",
+      "Math.clamp": "(fn($x, $lo, $hi) => $x < $lo ? $lo : ($x > $hi ? $hi : $x))($0, $1, $2)",
+      "Math.round": "round($0)"
+    }
+  },
+  "rules": {
+    "Int": {
+      "get": "node.text"
+    },
+    "Float": {
+      "get": "node.text"
+    },
+    "Bool": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "node.value",
+                "true"
+              ]
+            },
+            "true"
+          ]
+        ],
+        "else": "false"
+      }
+    },
+    "Null": "null",
+    "Str": {
+      "fn": "escapeString",
+      "args": [
+        {
+          "get": "node.value"
+        }
+      ]
+    },
+    "Char": {
+      "fn": "escapeString",
+      "args": [
+        {
+          "get": "node.value"
+        }
+      ]
+    },
+    "Var": {
+      "tmpl": [
+        "$",
+        {
+          "fn": "ident",
+          "args": [
+            {
+              "get": "node.name"
+            }
+          ]
+        }
+      ]
+    },
+    "This": "$this",
+    "Extern": {
+      "get": "node.code"
+    },
+    "Call": {
+      "tmpl": [
+        {
+          "case": {
+            "when": [ [ { "eq": ["node.isFree", "true"] }, "" ] ],
+            "else": "$"
+          }
+        },
+        {
+          "fn": "mangleName",
+          "args": [
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "node.mangledCallee"
+                }
+              ]
+            }
+          ]
+        },
+        "(",
+        {
+          "map": "node.args",
+          "sep": ", "
+        },
+        ")"
+      ]
+    },
+    "Member": {
+      "tmpl": [
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "has": "node.staticType"
+                },
+                {
+                  "tmpl": [
+                    {
+                      "get": "node.staticType"
+                    },
+                    "::"
+                  ]
+                }
+              ]
+            ],
+            "else": {
+              "tmpl": [
+                {
+                  "emitChild": "node.object",
+                  "side": "recv"
+                },
+                {
+                  "case": {
+                    "when": [
+                      [
+                        {
+                          "eq": [
+                            "node.nullSafe",
+                            "true"
+                          ]
+                        },
+                        "?->"
+                      ]
+                    ],
+                    "else": "->"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "fn": "ident",
+          "args": [
+            {
+              "get": "node.field"
+            }
+          ]
+        },
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "eq": [
+                    "node.isProperty",
+                    "true"
+                  ]
+                },
+                "()"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "MethodCall": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "node.isExtension",
+                "true"
+              ]
+            },
+            {
+              "tmpl": [
+                {
+                  "fn": "ident",
+                  "args": [
+                    {
+                      "get": "node.method"
+                    }
+                  ]
+                },
+                "(",
+                {
+                  "emit": "node.object"
+                },
+                {
+                  "case": {
+                    "when": [
+                      [
+                        {
+                          "eq": [
+                            "node.args.count",
+                            "0"
+                          ]
+                        },
+                        ""
+                      ]
+                    ],
+                    "else": {
+                      "tmpl": [
+                        ", ",
+                        {
+                          "map": "node.args",
+                          "sep": ", "
+                        }
+                      ]
+                    }
+                  }
+                },
+                ")"
+              ]
+            }
+          ],
+          [
+            {
+              "has": "node.staticType"
+            },
+            {
+              "tmpl": [
+                {
+                  "get": "node.staticType"
+                },
+                "::",
+                {
+                  "fn": "ident",
+                  "args": [
+                    {
+                      "get": "node.method"
+                    }
+                  ]
+                },
+                "(",
+                {
+                  "map": "node.args",
+                  "sep": ", "
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            {
+              "emitChild": "node.object",
+              "side": "recv"
+            },
+            "->",
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "node.method"
+                }
+              ]
+            },
+            "(",
+            {
+              "map": "node.args",
+              "sep": ", "
+            },
+            ")"
+          ]
+        }
+      }
+    },
+    "Index": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "node.receiverHasIndexer",
+                "true"
+              ]
+            },
+            {
+              "tmpl": [
+                {
+                  "emitChild": "node.receiver",
+                  "side": "recv"
+                },
+                "->get(",
+                {
+                  "emit": "node.index"
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            {
+              "emitChild": "node.receiver",
+              "side": "recv"
+            },
+            "[",
+            {
+              "emit": "node.index"
+            },
+            "]"
+          ]
+        }
+      }
+    },
+    "Cond": {
+      "tmpl": [
+        "(",
+        {
+          "emit": "node.cond"
+        },
+        " ? ",
+        {
+          "emit": "node.then"
+        },
+        " : ",
+        {
+          "emit": "node.els"
+        },
+        ")"
+      ]
+    },
+    "ListLit": {
+      "tmpl": [
+        "[",
+        {
+          "map": "node.elements",
+          "sep": ", "
+        },
+        "]"
+      ]
+    },
+    "Tuple": {
+      "tmpl": [
+        "[",
+        {
+          "map": "node.elements",
+          "sep": ", "
+        },
+        "]"
+      ]
+    },
+    "Lambda": {
+      "case": {
+        "when": [
+          [
+            { "and": [ { "eq": ["node.exprBodied", "true"] }, { "eq": ["node.allCapturesByValue", "true"] } ] },
+            { "tmpl": [
+                "fn(",
+                { "map": "node.params", "sep": ", ", "item": { "tmpl": ["$", { "fn": "ident", "args": [ { "get": "item.name" } ] } ] } },
+                ") => ",
+                { "emit": "node.body" }
+            ] }
+          ]
+        ],
+        "else": { "tmpl": [
+            "function (",
+            { "map": "node.params", "sep": ", ", "item": { "tmpl": ["$", { "fn": "ident", "args": [ { "get": "item.name" } ] } ] } },
+            ")",
+            { "case": {
+                "when": [
+                  [
+                    { "not": { "eq": ["node.captures.count", "0"] } },
+                    { "tmpl": [
+                        " use (",
+                        { "map": "node.captures", "sep": ", ", "item": { "tmpl": [
+                            { "case": { "when": [ [ { "eq": ["item.needsCell", "true"] }, "&$" ] ], "else": "$" } },
+                            { "fn": "ident", "args": [ { "get": "item.name" } ] }
+                        ] } },
+                        ")"
+                    ] }
+                  ]
+                ],
+                "else": ""
+            } },
+            " { ",
+            { "case": {
+                "when": [ [ { "eq": ["node.exprBodied", "true"] }, { "tmpl": ["return ", { "emit": "node.body" }, ";"] } ] ],
+                "else": { "fn": "inlineBlock" }
+            } },
+            " }"
+        ] }
+      }
+    },
+    "New": {
+      "tmpl": [
+        "new ",
+        {
+          "fn": "ident",
+          "args": [
+            {
+              "get": "node.typeName"
+            }
+          ]
+        },
+        "(",
+        {
+          "map": "node.args",
+          "sep": ", "
+        },
+        ")"
+      ]
+    },
+    "Unary": {
+      "case": {
+        "when": [
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "node.op",
+                    "-"
+                  ]
+                },
+                {
+                  "eq": [
+                    "node.typeIsInt",
+                    "true"
+                  ]
+                }
+              ]
+            },
+            {
+              "fn": "wrap",
+              "args": [
+                {
+                  "get": "node.type"
+                },
+                {
+                  "tmpl": [
+                    "-",
+                    {
+                      "emitChild": "node.operand",
+                      "side": "unary"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            {
+              "get": "node.op"
+            },
+            {
+              "emitChild": "node.operand",
+              "side": "unary"
+            }
+          ]
+        }
+      }
+    },
+    "Cast": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "node.castSame",
+                "true"
+              ]
+            },
+            {
+              "emit": "node.operand"
+            }
+          ],
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "node.typeIsFloat",
+                    "true"
+                  ]
+                },
+                {
+                  "eq": [
+                    "node.fromIsInt",
+                    "true"
+                  ]
+                }
+              ]
+            },
+            {
+              "tmpl": [
+                "(float)(",
+                {
+                  "emit": "node.operand"
+                },
+                ")"
+              ]
+            }
+          ],
+          [
+            {
+              "eq": [
+                "node.typeIsFloat",
+                "true"
+              ]
+            },
+            {
+              "emit": "node.operand"
+            }
+          ],
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "node.typeIsInt",
+                    "true"
+                  ]
+                },
+                {
+                  "eq": [
+                    "node.fromIsFloat",
+                    "true"
+                  ]
+                }
+              ]
+            },
+            {
+              "tmpl": [
+                "(int)(",
+                {
+                  "emit": "node.operand"
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "fn": "wrap",
+          "args": [
+            {
+              "get": "node.type"
+            },
+            {
+              "emit": "node.operand"
+            }
+          ]
+        }
+      }
+    },
+    "Interp": {
+      "tmpl": [
+        "(",
+        {
+          "interleave": {
+            "lits": "node.chunks",
+            "holes": "node.holes",
+            "lit": {
+              "fn": "escapeString",
+              "args": [
+                {
+                  "get": "item"
+                }
+              ]
+            },
+            "hole": {
+              "case": {
+                "when": [
+                  [
+                    {
+                      "eq": [
+                        "item.typeIsBool",
+                        "true"
+                      ]
+                    },
+                    {
+                      "tmpl": [
+                        " . ((",
+                        {
+                          "emit": "item"
+                        },
+                        ") ? \"true\" : \"false\") . "
+                      ]
+                    }
+                  ]
+                ],
+                "else": {
+                  "tmpl": [
+                    " . (",
+                    {
+                      "emit": "item"
+                    },
+                    ") . "
+                  ]
+                }
+              }
+            }
+          }
+        },
+        ")"
+      ]
+    },
+    "Binary": {
+      "case": {
+        "when": [
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "node.op",
+                    "+"
+                  ]
+                },
+                {
+                  "eq": [
+                    "node.type",
+                    "string"
+                  ]
+                }
+              ]
+            },
+            {
+              "tmpl": [
+                {
+                  "emitChild": "node.lhs",
+                  "side": "l"
+                },
+                " . ",
+                {
+                  "emitChild": "node.rhs",
+                  "side": "r"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "node.typeIsInt",
+                    "true"
+                  ]
+                },
+                {
+                  "or": [
+                    {
+                      "eq": [
+                        "node.op",
+                        "+"
+                      ]
+                    },
+                    {
+                      "eq": [
+                        "node.op",
+                        "-"
+                      ]
+                    },
+                    {
+                      "eq": [
+                        "node.op",
+                        "*"
+                      ]
+                    },
+                    {
+                      "eq": [
+                        "node.op",
+                        "/"
+                      ]
+                    },
+                    {
+                      "eq": [
+                        "node.op",
+                        "%"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "fn": "wrap",
+              "args": [
+                {
+                  "get": "node.type"
+                },
+                {
+                  "case": {
+                    "when": [
+                      [
+                        {
+                          "eq": [
+                            "node.op",
+                            "/"
+                          ]
+                        },
+                        {
+                          "tmpl": [
+                            "intdiv(",
+                            {
+                              "emit": "node.lhs"
+                            },
+                            ", ",
+                            {
+                              "emit": "node.rhs"
+                            },
+                            ")"
+                          ]
+                        }
+                      ]
+                    ],
+                    "else": {
+                      "tmpl": [
+                        {
+                          "emitChild": "node.lhs",
+                          "side": "l"
+                        },
+                        " ",
+                        {
+                          "get": "node.op"
+                        },
+                        " ",
+                        {
+                          "emitChild": "node.rhs",
+                          "side": "r"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            {
+              "emitChild": "node.lhs",
+              "side": "l"
+            },
+            " ",
+            {
+              "fn": "opSpelling",
+              "args": [
+                {
+                  "get": "node.op"
+                }
+              ]
+            },
+            " ",
+            {
+              "emitChild": "node.rhs",
+              "side": "r"
+            }
+          ]
+        }
+      }
+    },
+    "TryStmt": {
+      "seq": [
+        {
+          "block": {
+            "head": "try",
+            "body": [
+              {
+                "stmts": "stmt.body"
+              }
+            ]
+          }
+        },
+        {
+          "mapDecl": "stmt.catches",
+          "each": {
+            "block": {
+              "head": {
+                "tmpl": [
+                  "catch (",
+                  {
+                    "case": {
+                      "when": [
+                        [
+                          {
+                            "eq": [
+                              "item.hasType",
+                              "true"
+                            ]
+                          },
+                          {
+                            "type": "item.type"
+                          }
+                        ]
+                      ],
+                      "else": "\\Throwable"
+                    }
+                  },
+                  " $__e)"
+                ]
+              },
+              "body": [
+                {
+                  "case": {
+                    "when": [
+                      [
+                        {
+                          "eq": [
+                            "item.hasBinding",
+                            "true"
+                          ]
+                        },
+                        {
+                          "line": {
+                            "tmpl": [
+                              "$",
+                              {
+                                "fn": "ident",
+                                "args": [
+                                  {
+                                    "get": "item.binding"
+                                  }
+                                ]
+                              },
+                              " = $__e;"
+                            ]
+                          }
+                        }
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "case": {
+                    "when": [
+                      [
+                        {
+                          "eq": [
+                            "item.hasGuard",
+                            "true"
+                          ]
+                        },
+                        {
+                          "line": {
+                            "tmpl": [
+                              "if (!(",
+                              {
+                                "emit": "item.guard"
+                              },
+                              ")) { throw $__e; }"
+                            ]
+                          }
+                        }
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "stmts": "item.body"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "eq": [
+                    "stmt.hasFinally",
+                    "true"
+                  ]
+                },
+                {
+                  "block": {
+                    "head": "finally",
+                    "body": [
+                      {
+                        "stmts": "stmt.finallyBody"
+                      }
+                    ]
+                  }
+                }
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "MakeCase": {
+      "tmpl": [
+        "[\"tag\" => ",
+        {
+          "fn": "escapeString",
+          "args": [
+            {
+              "get": "node.caseName"
+            }
+          ]
+        },
+        {
+          "map": "node.fields",
+          "sep": "",
+          "item": {
+            "tmpl": [
+              ", ",
+              {
+                "fn": "escapeString",
+                "args": [
+                  {
+                    "get": "item.name"
+                  }
+                ]
+              },
+              " => ",
+              {
+                "emit": "item.value"
+              }
+            ]
+          }
+        },
+        "]"
+      ]
+    },
+    "UnionDecl": {
+      "line": {
+        "tmpl": [
+          "// union ",
+          {
+            "fn": "ident",
+            "args": [
+              {
+                "get": "decl.name"
+              }
+            ]
+          },
+          " -> tagged arrays: [\"tag\" => <case>, <field> => <value>, ...]"
+        ]
+      }
+    },
+    "Match": {
+      "tmpl": [
+        "(fn($_m) => match (true) { ",
+        {
+          "map": "node.arms",
+          "sep": ", ",
+          "item": {
+            "tmpl": [
+              {
+                "call": "phpArmCond"
+              },
+              " => ",
+              {
+                "call": "phpArmValue"
+              }
+            ]
+          }
+        },
+        " })(",
+        {
+          "emit": "node.scrutinee"
+        },
+        ")"
+      ]
+    },
+    "phpArmValue": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "item.pattern.kind",
+                "binding"
+              ]
+            },
+            {
+              "tmpl": [
+                "(fn($",
+                {
+                  "fn": "ident",
+                  "args": [
+                    {
+                      "get": "item.pattern.binding"
+                    }
+                  ]
+                },
+                ") => ",
+                {
+                  "emit": "item.body"
+                },
+                ")($_m)"
+              ]
+            }
+          ],
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "item.pattern.kind",
+                    "ctor"
+                  ]
+                },
+                {
+                  "not": {
+                    "eq": [
+                      "item.pattern.binders.count",
+                      "0"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "tmpl": [
+                "(fn(",
+                {
+                  "map": "item.pattern.binders",
+                  "sep": ", ",
+                  "item": {
+                    "tmpl": [
+                      "$",
+                      {
+                        "fn": "ident",
+                        "args": [
+                          {
+                            "get": "item.binding"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                ") => ",
+                {
+                  "emit": "item.body"
+                },
+                ")(",
+                {
+                  "map": "item.pattern.binders",
+                  "sep": ", ",
+                  "item": {
+                    "tmpl": [
+                      "$_m[",
+                      {
+                        "fn": "escapeString",
+                        "args": [
+                          {
+                            "get": "item.field"
+                          }
+                        ]
+                      },
+                      "]"
+                    ]
+                  }
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "emit": "item.body"
+        }
+      }
+    },
+    "phpArmGuard": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "item.pattern.kind",
+                "binding"
+              ]
+            },
+            {
+              "tmpl": [
+                "(fn($",
+                {
+                  "fn": "ident",
+                  "args": [
+                    {
+                      "get": "item.pattern.binding"
+                    }
+                  ]
+                },
+                ") => ",
+                {
+                  "emit": "item.guard"
+                },
+                ")($_m)"
+              ]
+            }
+          ],
+          [
+            {
+              "and": [
+                {
+                  "eq": [
+                    "item.pattern.kind",
+                    "ctor"
+                  ]
+                },
+                {
+                  "not": {
+                    "eq": [
+                      "item.pattern.binders.count",
+                      "0"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "tmpl": [
+                "(fn(",
+                {
+                  "map": "item.pattern.binders",
+                  "sep": ", ",
+                  "item": {
+                    "tmpl": [
+                      "$",
+                      {
+                        "fn": "ident",
+                        "args": [
+                          {
+                            "get": "item.binding"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                ") => ",
+                {
+                  "emit": "item.guard"
+                },
+                ")(",
+                {
+                  "map": "item.pattern.binders",
+                  "sep": ", ",
+                  "item": {
+                    "tmpl": [
+                      "$_m[",
+                      {
+                        "fn": "escapeString",
+                        "args": [
+                          {
+                            "get": "item.field"
+                          }
+                        ]
+                      },
+                      "]"
+                    ]
+                  }
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "emit": "item.guard"
+        }
+      }
+    },
+    "phpArmBase": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "item.pattern.kind",
+                "literal"
+              ]
+            },
+            {
+              "tmpl": [
+                "$_m == ",
+                {
+                  "emit": "item.pattern.literal"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "eq": [
+                "item.pattern.kind",
+                "enumCase"
+              ]
+            },
+            {
+              "tmpl": [
+                "$_m == ",
+                {
+                  "get": "item.pattern.enumType"
+                },
+                "::",
+                {
+                  "get": "item.pattern.enumCase"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "eq": [
+                "item.pattern.kind",
+                "ctor"
+              ]
+            },
+            {
+              "tmpl": [
+                "$_m[\"tag\"] == ",
+                {
+                  "fn": "escapeString",
+                  "args": [
+                    {
+                      "get": "item.pattern.ctorCase"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "else": "true"
+      }
+    },
+    "phpArmCond": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "item.hasGuard",
+                "false"
+              ]
+            },
+            {
+              "call": "phpArmBase"
+            }
+          ],
+          [
+            {
+              "or": [
+                {
+                  "eq": [
+                    "item.pattern.kind",
+                    "wildcard"
+                  ]
+                },
+                {
+                  "eq": [
+                    "item.pattern.kind",
+                    "binding"
+                  ]
+                }
+              ]
+            },
+            {
+              "call": "phpArmGuard"
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            {
+              "call": "phpArmBase"
+            },
+            " && ",
+            {
+              "call": "phpArmGuard"
+            }
+          ]
+        }
+      }
+    },
+    "InterfaceDecl": {
+      "block": {
+        "head": {
+          "tmpl": [
+            "interface ",
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "decl.name"
+                }
+              ]
+            },
+            {
+              "case": {
+                "when": [
+                  [
+                    {
+                      "eq": [
+                        "decl.bases.count",
+                        "0"
+                      ]
+                    },
+                    ""
+                  ]
+                ],
+                "else": {
+                  "tmpl": [
+                    " extends ",
+                    {
+                      "map": "decl.bases",
+                      "sep": ", ",
+                      "item": {
+                        "type": "item"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "body": [
+          {
+            "mapDecl": "decl.methods",
+            "each": {
+              "line": {
+                "tmpl": [
+                  "public function ",
+                  {
+                    "fn": "ident",
+                    "args": [
+                      {
+                        "get": "item.name"
+                      }
+                    ]
+                  },
+                  "(",
+                  {
+                    "map": "item.params",
+                    "sep": ", ",
+                    "item": {
+                      "call": "phpParam"
+                    }
+                  },
+                  ");"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "With": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "node.baseIsSimple",
+                "true"
+              ]
+            },
+            {
+              "tmpl": [
+                "new ",
+                {
+                  "get": "node.type"
+                },
+                "(",
+                {
+                  "map": "node.ctorArgs",
+                  "sep": ", "
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            "(fn($",
+            {
+              "get": "node.tempName"
+            },
+            ") => new ",
+            {
+              "get": "node.type"
+            },
+            "(",
+            {
+              "map": "node.ctorArgs",
+              "sep": ", "
+            },
+            "))(",
+            {
+              "emit": "node.base"
+            },
+            ")"
+          ]
+        }
+      }
+    },
+    "Type": {
+      "case": {
+        "when": [
+          [
+            {
+              "has": "type.externTemplate"
+            },
+            {
+              "fn": "substExtern"
+            }
+          ]
+        ],
+        "else": {
+          "fn": "ident",
+          "args": [
+            {
+              "get": "type.name"
+            }
+          ]
+        }
+      }
+    },
+    "ForStmt": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "stmt.isRange",
+                "true"
+              ]
+            },
+            {
+              "block": {
+                "head": {
+                  "tmpl": [
+                    "for ($",
+                    {
+                      "fn": "ident",
+                      "args": [
+                        {
+                          "get": "stmt.binding"
+                        }
+                      ]
+                    },
+                    " = ",
+                    {
+                      "emit": "stmt.rangeStart"
+                    },
+                    "; $",
+                    {
+                      "fn": "ident",
+                      "args": [
+                        {
+                          "get": "stmt.binding"
+                        }
+                      ]
+                    },
+                    {
+                      "case": {
+                        "when": [
+                          [
+                            {
+                              "eq": [
+                                "stmt.inclusive",
+                                "true"
+                              ]
+                            },
+                            " <= "
+                          ]
+                        ],
+                        "else": " < "
+                      }
+                    },
+                    {
+                      "emit": "stmt.rangeEnd"
+                    },
+                    "; $",
+                    {
+                      "fn": "ident",
+                      "args": [
+                        {
+                          "get": "stmt.binding"
+                        }
+                      ]
+                    },
+                    "++)"
+                  ]
+                },
+                "body": [
+                  {
+                    "stmts": "stmt.body"
+                  }
+                ]
+              }
+            }
+          ],
+          [
+            {
+              "not": {
+                "eq": [
+                  "stmt.tupleBindings.count",
+                  "0"
+                ]
+              }
+            },
+            {
+              "block": {
+                "head": {
+                  "tmpl": [
+                    "foreach (",
+                    {
+                      "emit": "stmt.iterable"
+                    },
+                    " as [",
+                    {
+                      "map": "stmt.tupleBindings",
+                      "sep": ", ",
+                      "item": {
+                        "tmpl": [
+                          "$",
+                          {
+                            "get": "item"
+                          }
+                        ]
+                      }
+                    },
+                    "])"
+                  ]
+                },
+                "body": [
+                  {
+                    "stmts": "stmt.body"
+                  }
+                ]
+              }
+            }
+          ]
+        ],
+        "else": {
+          "block": {
+            "head": {
+              "tmpl": [
+                "foreach (",
+                {
+                  "emit": "stmt.iterable"
+                },
+                " as $",
+                {
+                  "fn": "ident",
+                  "args": [
+                    {
+                      "get": "stmt.binding"
+                    }
+                  ]
+                },
+                ")"
+              ]
+            },
+            "body": [
+              {
+                "stmts": "stmt.body"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "phpParam": {
+      "tmpl": [
+        "$",
+        {
+          "fn": "ident",
+          "args": [
+            {
+              "get": "item.name"
+            }
+          ]
+        },
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "eq": [
+                    "item.hasDefault",
+                    "true"
+                  ]
+                },
+                {
+                  "tmpl": [
+                    " = ",
+                    {
+                      "emit": "item.default"
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "phpFnSig": {
+      "tmpl": [
+        "function ",
+        {
+          "fn": "mangle",
+          "args": [
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "decl.emitName"
+                }
+              ]
+            }
+          ]
+        },
+        "(",
+        {
+          "map": "decl.params",
+          "sep": ", ",
+          "item": {
+            "call": "phpParam"
+          }
+        },
+        ")"
+      ]
+    },
+    "phpFnBody": {
+      "seq": [
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "not": {
+                    "eq": [
+                      "decl.globalRefs.count",
+                      "0"
+                    ]
+                  }
+                },
+                {
+                  "line": {
+                    "tmpl": [
+                      "global ",
+                      {
+                        "map": "decl.globalRefs",
+                        "sep": ", ",
+                        "item": {
+                          "tmpl": [
+                            "$",
+                            {
+                              "get": "item"
+                            }
+                          ]
+                        }
+                      },
+                      ";"
+                    ]
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "eq": [
+                    "decl.exprBodied",
+                    "true"
+                  ]
+                },
+                {
+                  "line": {
+                    "tmpl": [
+                      "return ",
+                      {
+                        "emit": "decl.exprBody"
+                      },
+                      ";"
+                    ]
+                  }
+                }
+              ]
+            ],
+            "else": {
+              "stmts": "decl.body"
+            }
+          }
+        }
+      ]
+    },
+    "FunctionDecl": {
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "decl.isPrelude",
+                "true"
+              ]
+            },
+            {
+              "block": {
+                "head": {
+                  "tmpl": [
+                    "if (!function_exists('",
+                    {
+                      "fn": "ident",
+                      "args": [
+                        {
+                          "get": "decl.emitName"
+                        }
+                      ]
+                    },
+                    "'))"
+                  ]
+                },
+                "body": [
+                  {
+                    "block": {
+                      "head": {
+                        "call": "phpFnSig"
+                      },
+                      "body": [
+                        {
+                          "call": "phpFnBody"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        ],
+        "else": {
+          "block": {
+            "head": {
+              "call": "phpFnSig"
+            },
+            "body": [
+              {
+                "call": "phpFnBody"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "phpMethodSig": {
+      "tmpl": [
+        "public ",
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "eq": [
+                    "decl.isStatic",
+                    "true"
+                  ]
+                },
+                "static "
+              ]
+            ]
+          }
+        },
+        "function ",
+        {
+          "fn": "ident",
+          "args": [
+            {
+              "get": "decl.name"
+            }
+          ]
+        },
+        "(",
+        {
+          "map": "decl.params",
+          "sep": ", ",
+          "item": {
+            "call": "phpParam"
+          }
+        },
+        ")"
+      ]
+    },
+    "MethodDecl": {
+      "block": {
+        "head": {
+          "call": "phpMethodSig"
+        },
+        "body": [
+          {
+            "case": {
+              "when": [
+                [
+                  {
+                    "eq": [
+                      "decl.exprBodied",
+                      "true"
+                    ]
+                  },
+                  {
+                    "line": {
+                      "tmpl": [
+                        "return ",
+                        {
+                          "emit": "decl.exprBody"
+                        },
+                        ";"
+                      ]
+                    }
+                  }
+                ]
+              ],
+              "else": {
+                "stmts": "decl.body"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "EnumDecl": {
+      "block": {
+        "head": {
+          "tmpl": [
+            "class ",
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "decl.name"
+                }
+              ]
+            }
+          ]
+        },
+        "body": [
+          {
+            "mapDecl": "decl.cases",
+            "each": {
+              "line": {
+                "tmpl": [
+                  "const ",
+                  {
+                    "fn": "ident",
+                    "args": [
+                      {
+                        "get": "item.name"
+                      }
+                    ]
+                  },
+                  " = ",
+                  {
+                    "get": "item.value"
+                  },
+                  ";"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "RecordDecl": {
+      "block": {
+        "head": {
+          "tmpl": [
+            "class ",
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "decl.name"
+                }
+              ]
+            }
+          ]
+        },
+        "body": [
+          {
+            "mapDecl": "decl.fields",
+            "each": {
+              "line": {
+                "tmpl": [
+                  "public $",
+                  {
+                    "fn": "ident",
+                    "args": [
+                      {
+                        "get": "item.name"
+                      }
+                    ]
+                  },
+                  ";"
+                ]
+              }
+            }
+          },
+          {
+            "block": {
+              "head": {
+                "tmpl": [
+                  "public function __construct(",
+                  {
+                    "map": "decl.fields",
+                    "sep": ", ",
+                    "item": {
+                      "tmpl": [
+                        "$",
+                        {
+                          "fn": "ident",
+                          "args": [
+                            {
+                              "get": "item.name"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  ")"
+                ]
+              },
+              "body": [
+                {
+                  "mapDecl": "decl.fields",
+                  "each": {
+                    "line": {
+                      "tmpl": [
+                        "$this->",
+                        {
+                          "fn": "ident",
+                          "args": [
+                            {
+                              "get": "item.name"
+                            }
+                          ]
+                        },
+                        " = $",
+                        {
+                          "fn": "ident",
+                          "args": [
+                            {
+                              "get": "item.name"
+                            }
+                          ]
+                        },
+                        ";"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mapMembers": "decl.methods",
+            "rule": "MethodDecl"
+          }
+        ]
+      }
+    },
+    "ClassDecl": {
+      "block": {
+        "head": {
+          "tmpl": [
+            "class ",
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "decl.name"
+                }
+              ]
+            },
+            {
+              "case": {
+                "when": [
+                  [
+                    {
+                      "eq": [
+                        "decl.hasExtBase",
+                        "true"
+                      ]
+                    },
+                    {
+                      "tmpl": [
+                        " extends ",
+                        {
+                          "type": "decl.extBase"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "case": {
+                "when": [
+                  [
+                    {
+                      "not": {
+                        "eq": [
+                          "decl.ifaceBases.count",
+                          "0"
+                        ]
+                      }
+                    },
+                    {
+                      "tmpl": [
+                        " implements ",
+                        {
+                          "map": "decl.ifaceBases",
+                          "sep": ", ",
+                          "item": {
+                            "type": "item"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "body": [
+          {
+            "mapDecl": "decl.fields",
+            "each": {
+              "line": {
+                "case": {
+                  "when": [
+                    [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "item.isStatic",
+                              "true"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "item.isMutable",
+                              "false"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tmpl": [
+                          "const ",
+                          {
+                            "fn": "ident",
+                            "args": [
+                              {
+                                "get": "item.name"
+                              }
+                            ]
+                          },
+                          " = ",
+                          {
+                            "emit": "item.init"
+                          },
+                          ";"
+                        ]
+                      }
+                    ]
+                  ],
+                  "else": {
+                    "tmpl": [
+                      "public ",
+                      {
+                        "case": {
+                          "when": [
+                            [
+                              {
+                                "eq": [
+                                  "item.isStatic",
+                                  "true"
+                                ]
+                              },
+                              "static "
+                            ]
+                          ]
+                        }
+                      },
+                      "$",
+                      {
+                        "fn": "ident",
+                        "args": [
+                          {
+                            "get": "item.name"
+                          }
+                        ]
+                      },
+                      {
+                        "case": {
+                          "when": [
+                            [
+                              {
+                                "eq": [
+                                  "item.hasInit",
+                                  "true"
+                                ]
+                              },
+                              {
+                                "tmpl": [
+                                  " = ",
+                                  {
+                                    "emit": "item.init"
+                                  }
+                                ]
+                              }
+                            ]
+                          ]
+                        }
+                      },
+                      ";"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "case": {
+              "when": [
+                [
+                  {
+                    "eq": [
+                      "decl.hasInit",
+                      "true"
+                    ]
+                  },
+                  {
+                    "block": {
+                      "head": {
+                        "tmpl": [
+                          "public function __construct(",
+                          {
+                            "map": "decl.initParams",
+                            "sep": ", ",
+                            "item": {
+                              "call": "phpParam"
+                            }
+                          },
+                          ")"
+                        ]
+                      },
+                      "body": [
+                        {
+                          "case": {
+                            "when": [
+                              [
+                                {
+                                  "eq": [
+                                    "decl.hasSuper",
+                                    "true"
+                                  ]
+                                },
+                                {
+                                  "line": {
+                                    "tmpl": [
+                                      "parent::__construct(",
+                                      {
+                                        "map": "decl.superArgs",
+                                        "sep": ", ",
+                                        "item": {
+                                          "emit": "item"
+                                        }
+                                      },
+                                      ");"
+                                    ]
+                                  }
+                                }
+                              ]
+                            ]
+                          }
+                        },
+                        {
+                          "stmts": "decl.initBody"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "mapMembers": "decl.methods",
+            "rule": "MethodDecl"
+          }
+        ]
+      }
+    },
+    "Program": {
+      "seq": [
+        {
+          "line": "<?php"
+        },
+        {
+          "mapDecl": "module.imports",
+          "each": {
+            "line": {
+              "tmpl": [ "require_once __DIR__ . '/", { "get": "item.path" }, ".php';" ]
+            }
+          }
+        },
+        {
+          "mapMembers": "module.enums",
+          "rule": "EnumDecl"
+        },
+        {
+          "mapMembers": "module.records",
+          "rule": "RecordDecl"
+        },
+        {
+          "mapMembers": "module.interfaces",
+          "rule": "InterfaceDecl"
+        },
+        {
+          "mapMembers": "module.classes",
+          "rule": "ClassDecl"
+        },
+        {
+          "mapDecl": "module.globals",
+          "each": {
+            "line": {
+              "tmpl": [
+                "$",
+                {
+                  "fn": "ident",
+                  "args": [
+                    {
+                      "get": "item.name"
+                    }
+                  ]
+                },
+                " = ",
+                {
+                  "case": {
+                    "when": [
+                      [
+                        {
+                          "eq": [
+                            "item.hasInit",
+                            "true"
+                          ]
+                        },
+                        {
+                          "emit": "item.init"
+                        }
+                      ]
+                    ],
+                    "else": "null"
+                  }
+                },
+                ";"
+              ]
+            }
+          }
+        },
+        {
+          "mapMembers": "module.functions",
+          "rule": "FunctionDecl"
+        },
+        {
+          "mapMembers": "module.extensions",
+          "rule": "FunctionDecl"
+        },
+        {
+          "case": {
+            "when": [
+              [
+                {
+                  "eq": [
+                    "module.hasEntry",
+                    "true"
+                  ]
+                },
+                {
+                  "line": {
+                    "tmpl": [
+                      {
+                        "fn": "ident",
+                        "args": [
+                          {
+                            "get": "module.entry.mangledName"
+                          }
+                        ]
+                      },
+                      "();"
+                    ]
+                  }
+                }
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "fileExtension": ".php"
+}

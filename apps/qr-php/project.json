@@ -1,0 +1,28 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "qr-php",
+  "projectType": "application",
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tools\\transpiler\\MintPlayer.Polyglot.Cli.exe build qrcode.pg --target php --out apps/qr-php/src/generated"
+      },
+      "outputs": ["{projectRoot}/src/generated"]
+    },
+    "run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php apps/qr-php/src/cli.php"
+      },
+      "dependsOn": ["generate"]
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php -S localhost:8081 -t apps/qr-php/public"
+      },
+      "dependsOn": ["generate"]
+    }
+  }
+}
