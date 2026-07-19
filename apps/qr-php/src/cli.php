@@ -26,7 +26,10 @@ if (count($matrix) === 0) {
 $out = '';
 if ($matrixMode) {
     foreach ($matrix as $row) {
-        $out .= implode('', $row) . "\n";
+        foreach ($row as $cell) {
+            $out .= $cell;
+        }
+        $out .= "\n";
     }
 } else {
     $size = count($matrix);

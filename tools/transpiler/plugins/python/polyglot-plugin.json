@@ -294,17 +294,44 @@
       }
     },
     "Index": {
-      "tmpl": [
-        {
-          "emitChild": "node.receiver",
-          "side": "recv"
-        },
-        "[",
-        {
-          "emit": "node.index"
-        },
-        "]"
-      ]
+      "case": {
+        "when": [
+          [
+            {
+              "eq": [
+                "node.receiverHasIndexer",
+                "true"
+              ]
+            },
+            {
+              "tmpl": [
+                {
+                  "emitChild": "node.receiver",
+                  "side": "recv"
+                },
+                ".get(",
+                {
+                  "emit": "node.index"
+                },
+                ")"
+              ]
+            }
+          ]
+        ],
+        "else": {
+          "tmpl": [
+            {
+              "emitChild": "node.receiver",
+              "side": "recv"
+            },
+            "[",
+            {
+              "emit": "node.index"
+            },
+            "]"
+          ]
+        }
+      }
     },
     "Cond": {
       "tmpl": [
@@ -992,6 +1019,29 @@
           }
         },
         {
+          "case": {
+            "when": [
+              [
+                {
+                  "not": {
+                    "eq": [
+                      "module.interfaces.count",
+                      "0"
+                    ]
+                  }
+                },
+                {
+                  "line": "import abc"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "mapMembers": "module.interfaces",
+          "rule": "InterfaceDecl"
+        },
+        {
           "mapMembers": "module.enums",
           "rule": "EnumDecl"
         },
@@ -1302,6 +1352,93 @@
           }
         }
       ]
+    },
+    "InterfaceDecl": {
+      "block": {
+        "head": {
+          "tmpl": [
+            "class ",
+            {
+              "fn": "ident",
+              "args": [
+                {
+                  "get": "decl.name"
+                }
+              ]
+            },
+            "(",
+            {
+              "case": {
+                "when": [
+                  [
+                    {
+                      "eq": [
+                        "decl.bases.count",
+                        "0"
+                      ]
+                    },
+                    ""
+                  ]
+                ],
+                "else": {
+                  "tmpl": [
+                    {
+                      "map": "decl.bases",
+                      "sep": ", ",
+                      "item": {
+                        "type": "item"
+                      }
+                    },
+                    ", "
+                  ]
+                }
+              }
+            },
+            "abc.ABC)"
+          ]
+        },
+        "body": [
+          {
+            "mapDecl": "decl.methods",
+            "each": {
+              "seq": [
+                {
+                  "line": "@abc.abstractmethod"
+                },
+                {
+                  "line": {
+                    "tmpl": [
+                      "def ",
+                      {
+                        "fn": "ident",
+                        "args": [
+                          {
+                            "get": "item.name"
+                          }
+                        ]
+                      },
+                      "(self",
+                      {
+                        "map": "item.params",
+                        "sep": "",
+                        "item": {
+                          "tmpl": [
+                            ", ",
+                            {
+                              "call": "pyParam"
+                            }
+                          ]
+                        }
+                      },
+                      "): ..."
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     "ClassDecl": {
       "block": {
@@ -2732,7 +2869,12 @@
       "List.removeAt": "$this.pop($0)"
     },
     "std.io": {
-      "print": "__builtins__.print((\"true\" if x else \"false\") if isinstance(x, bool) else (str(int(x)) if isinstance(x, float) and x.is_integer() and abs(x) < 1e16 else x))"
+      "print": "__builtins__.print((\"true\" if x else \"false\") if isinstance(x, bool) else (str(int(x)) if isinstance(x, float) and x.is_integer() and abs(x) < 1e16 else x))",
+      "readText": "__import__('pathlib').Path(path).read_text()",
+      "writeText": "__import__('pathlib').Path(path).write_text(content)",
+      "appendText": "open(path, 'a').write(content)",
+      "fileExists": "__import__('os').path.exists(path)",
+      "deleteFile": "__import__('os').remove(path)"
     },
     "std.math": {
       "Math.PI": "__import__('math').pi",
@@ -2773,6 +2915,7 @@
       "string.toUpper": "$this.upper()",
       "string.toLower": "$this.lower()",
       "string.charAt": "$this[$0]",
+      "string.codePointAt": "ord($this[$0])",
       "string.codePoints": "list($this)",
       "string.toI32": "int($this)"
     },

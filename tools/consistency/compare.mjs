@@ -7,10 +7,8 @@
 //     rule 3 deviates slightly from ISO 18004; ours follows Nayuki).
 //  3. Ground truth: jsqr (an independent decoder) must decode our rendered
 //     matrix back to the original text.
-// Plus: the hex-literal lint for the transpiler's lowercase-suffix bug, and
-// the over-capacity error path across all four languages.
+// Plus: the over-capacity error path across all four languages.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 
@@ -105,14 +103,6 @@ function decodeWithJsqr(matrixText) {
 
 let failures = 0;
 const fail = (msg) => { console.error(`FAIL ${msg}`); failures++; };
-
-// hex-literal lint (transpiler Bug 1: 0xff -> 0xf)
-{
-  const pg = readFileSync('qrcode.pg', 'utf8');
-  const bad = [...pg.matchAll(/0x[0-9a-fA-F]*[fd](?![0-9a-fA-F])/g)].map((m) => m[0]);
-  if (bad.length > 0) fail(`hex lint: lowercase-suffixed hex literals in qrcode.pg (miscompiled by transpiler): ${bad.join(', ')}. Write them UPPERCASE or decimal.`);
-  else console.log('OK   hex lint');
-}
 
 let maskDiffs = 0;
 for (const { text, ecl, note } of CORPUS) {

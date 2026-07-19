@@ -66,20 +66,25 @@ payloads and the exact v40 capacity boundaries, at all four ECC levels:
 Over-capacity inputs must fail with a clean `does not fit` error (exit 1) in
 every language — the polyglot core returns an empty matrix, no exceptions.
 
-## Transpiler ground rules (learned the hard way)
+## Transpiler bugs found (and fixed) along the way
 
-`qrcode.pg` deliberately avoids four upstream bugs/gaps found while building
-this (filed on the MintPlayer.Polyglot tracker):
+Building this surfaced four MintPlayer.Polyglot bugs, filed as
+[#33](https://github.com/MintPlayer/MintPlayer.Polyglot/issues/33)–[#36](https://github.com/MintPlayer/MintPlayer.Polyglot/issues/36)
+and all fixed upstream on 2026-07-18 (hex-literal truncation; the missing
+char→ordinal path, now `string.codePointAt`; PHP-invisible module-level
+bindings, now emitted with `global`; PHP list-parameter value semantics, now
+`\ArrayObject`). The workarounds this repo carried were removed after the fixes.
 
-1. **Hex literals ending in lowercase `f`/`d` are truncated** (`0xff` → `0xf`).
-   All hex here is UPPERCASE; the consistency gate lints for it.
-2. **No char→byte path** (`(i32)char` miscompiles on TS/Python; no `ord`
-   equivalent in std). The core takes `i32[]` bytes; hosts do UTF-8.
-3. **Module-level `let`/`const` are invisible inside functions on PHP**
-   (emitted without `global`). Tables live in functions instead.
-4. **List parameters have value semantics on PHP** (plain arrays) but
-   reference semantics elsewhere. All mutation goes through `this.*` fields
-   (PHP objects are references); helpers return fresh lists.
+One design decision remains deliberate: **the polyglot core takes `i32[]`
+bytes and each host does the string→UTF-8 conversion natively.**
+`codePointAt` indexes by UTF-16 code unit on C#/TS, by code point on Python
+and by byte on PHP — parity only holds for ASCII — while host-side encoding
+guarantees all four generators receive identical bytes for any input, which
+the consistency gate depends on.
+
+Note for PHP consumers: `List<T>` maps to `\ArrayObject`, so returned rows
+support `foreach`/`count()`/indexing but not array-only functions like
+`implode()`.
 
 ## Layout
 

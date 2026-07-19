@@ -117,6 +117,12 @@ qr-code-viewer/
 
 ## 7. Constraints & known transpiler issues (workarounds are hard requirements)
 
+> **2026-07-19 update:** issues 1 and 2 below (plus two more PHP-specific bugs
+> found during M2: module-level bindings invisible in functions, list-parameter
+> value semantics) were filed as MintPlayer.Polyglot #33–#36 and fixed upstream
+> on 2026-07-18. The workarounds were removed from this workspace; the bytes-in
+> API (item 2) is retained as a deliberate design decision — see README.
+
 1. **Bug 1 — lowercase hex suffix miscompile (all targets):** literals ending in `f`/`d` are truncated (`0xff`→`0xf`, `0x11d`→`0x11`). **Rule: every hex literal in `qrcode.pg` is UPPERCASE (`0xFF`, `0x1D`, `0x11D`) or decimal.** QR code is saturated with exactly these constants, so this rule is load-bearing. Enforce with a lint step in the consistency project (grep the `.pg` for `0x[0-9a-fA-F]*[fd]\b`).
 2. **Bug 2 — no char→byte path:** `(i32)char` miscompiles on TS/Python and the stdlib has no `charCodeAt`/`ord`. **Rule: the polyglot API takes `i32[]` bytes; UTF-8 encoding lives in each host wrapper (§4.2).** This also guarantees byte-identical inputs across targets, which the consistency gate depends on.
 3. `u8[]` literals need per-element casts — use `i32` throughout, mask with `& 0xFF`.
